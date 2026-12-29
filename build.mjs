@@ -1,0 +1,28 @@
+// node build.mjs  ->  dist/swiss-driving-theory.html (one file, works offline) and docs/ (installable website, served by GitHub Pages)
+import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';import crypto from 'crypto';
+const R=path.dirname(fileURLToPath(import.meta.url)),rd=f=>fs.readFileSync(path.join(R,f),'utf8'),b64=f=>fs.readFileSync(path.join(R,f)).toString('base64');
+const imp=async f=>(await import('./content/'+f+'.js')).default;
+const [SIGNS,LESSONS,QUESTIONS,UI]=await Promise.all(['signs','lessons','questions','ui'].map(imp));
+const all=JSON.parse(rd('assets/signs.json')),ART={};
+for(const r of SIGNS){if(!all[r[1]])throw Error('no artwork '+r[1]);ART[r[1]]=all[r[1]]}
+const codes=new Set(SIGNS.map(r=>r[0]));
+for(const c of [...LESSONS.flatMap(l=>[l.icon,...l.s.flatMap(s=>s.signs||[])]),...QUESTIONS.flatMap(q=>q.fig?.startsWith('sign:')?[q.fig.slice(5)]:[])])if(!codes.has(c))throw Error('unknown sign '+c);
+const js=(n,v)=>`const ${n}=${JSON.stringify(v).replace(/</g,'\\u003c')};\n`;
+const SCENE=rd('src/scene.svg'),ICONS=JSON.parse(rd('src/icons.json'));
+const data=js('SIGNS',SIGNS)+js('LESSONS',LESSONS)+js('QUESTIONS',QUESTIONS)+js('UI',UI)+js('ART',ART)+js('SCENE',SCENE)+js('ICONS',ICONS);
+const font=[400,700].map(w=>`@font-face{font-family:Istok;font-weight:${w};src:url(data:font/woff2;base64,${b64(`assets/istok-${w}.woff2`)}) format("woff2")}`).join('\n');
+const put=(s,k,v)=>s.replace(k,()=>v);
+let html=put(put(put(put(rd('src/template.html'),'/*FONT*/',font),'/*CSS*/',rd('src/style.css')),'/*DATA*/',data),'/*APP*/','const figure=(()=>{'+rd('src/figures.js').replace('export function','function')+'return figure})();\n'+rd('src/app.js'));
+const out=path.join(R,'dist'),web_=path.join(R,'docs');for(const d of [out,web_])fs.mkdirSync(d,{recursive:true});
+fs.writeFileSync(out+'/swiss-driving-theory.html',html);
+const web=put(put(html,'<!--HEAD-->','<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">'),'<!--SW-->',"<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>");
+fs.writeFileSync(web_+'/index.html',web);
+const v=crypto.createHash('sha1').update(web).digest('hex').slice(0,10);
+fs.writeFileSync(web_+'/sw.js',`const V='theory-${v}',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>skipWaiting())));
+addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('theory-')&&x!=V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
+addEventListener('fetch',e=>{if(e.request.method=='GET')e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
+`);
+fs.writeFileSync(web_+'/manifest.webmanifest',JSON.stringify({name:'Swiss driving theory',short_name:'Theory CH',start_url:'./',scope:'./',display:'standalone',background_color:'#1558a3',theme_color:'#1558a3',icons:[192,512].map(s=>({src:`icon-${s}.png`,sizes:`${s}x${s}`,type:'image/png',purpose:'any maskable'}))},null,1));
+for(const s of [192,512])if(fs.existsSync(`${R}/assets/icon-${s}.png`))fs.copyFileSync(`${R}/assets/icon-${s}.png`,`${web_}/icon-${s}.png`);
+console.log('built',(html.length/1024).toFixed(0)+' KB',SIGNS.length,'signs',QUESTIONS.length,'questions');

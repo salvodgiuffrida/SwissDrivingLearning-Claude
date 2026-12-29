@@ -1,0 +1,95 @@
+// node tools/draw-signs.mjs  ->  redraws the simplified signs (codes starting with x-) in assets/signs.json, then run build.mjs
+import fs from 'fs';
+const file=new URL('../assets/signs.json',import.meta.url);
+const o=Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(file))).filter(([k])=>!k.startsWith('x-')));
+const nest=(c,x,y,w)=>o[c].replace(/<\?xml[^>]*>/,'').replace(/<svg([^>]*)>/,(m,at)=>`<svg${at.replace(/\s(width|height|x|y)="[^"]*"/g,'')} x="${x}" y="${y}" width="${w}" height="${w}">`);
+const F='font-family="Arial,sans-serif" font-weight="700" text-anchor="middle"';
+const N='xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
+o['x-pedzone']=`<svg ${N} viewBox="0 0 200 270"><rect x="3" y="3" width="194" height="264" rx="10" fill="#fff" stroke="#111" stroke-width="3"/><text x="100" y="62" font-size="46" ${F}>ZONE</text>${nest('2.61',22,86,156)}</svg>`;
+o['x-encounter']=`<svg ${N} viewBox="0 0 200 270"><rect x="3" y="3" width="194" height="264" rx="10" fill="#1a63ae" stroke="#fff" stroke-width="4"/>${nest('2.61',22,6,156)}<circle cx="100" cy="212" r="42" fill="#fff" stroke="#e2001a" stroke-width="13"/><text x="100" y="230" font-size="50" ${F}>20</text></svg>`;
+const arr=[0,120,240].map(r=>`<g transform="rotate(${r} 100 100)"><path d="M147 118A50 50 0 0 0 126 57" fill="none" stroke="#fff" stroke-width="17"/><path d="M134 38L98 47L122 74Z" fill="#fff"/></g>`).join('');
+o['x-roundabout']=`<svg ${N} viewBox="0 0 200 200"><circle cx="100" cy="100" r="97" fill="#1a63ae" stroke="#fff" stroke-width="5"/>${arr}</svg>`;
+// ---- drawings added after the audit
+const K='#231f20',B='#1a67bb',Rd='#ee2c30',Y='#ffd21a',G='#8b9197';
+const vb=c=>o[c].match(/viewBox="([^"]*)"/)[1];
+// pic: part of an existing sign (paths from index i on), recoloured with a map {old:new}
+const pic=(c,i,x,y,w,h,map={},box)=>{const p=[...o[c].matchAll(/<path[^>]*\/>/g)].slice(i).map(m=>m[0]).join('').replace(/fill:(#\w+)/g,(m,k)=>'fill:'+(map[k]||k));return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${box||vb(c)}">${p}</svg>`};
+const svg=(w,h,b)=>`<svg ${N} viewBox="0 0 ${w} ${h}">${b}</svg>`;
+const tx=(x,y,s,t,c=K,e='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" ${F} ${e}>${t}</text>`;
+const bike=(x,y,w,c,bg)=>pic('2.60',3,x,y,w,w,{'#ffffff':c,'#fff':c,[B]:bg});
+const walk=(x,y,w,c)=>pic('2.61',3,x,y,w,w,{'#fff':c});
+const plate=(w,h,b)=>svg(w,h,`<rect x="2" y="2" width="${w-4}" height="${h-4}" fill="#fff" stroke="${K}" stroke-width="4"/>${b}`);
+const up=(x,y,h,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 ${-h/2}L15 ${-h/2+28}H6V${h/2}H-6V${-h/2+28}H-15Z" fill="${K}"/></g>`;
+// general limit 50
+const gen=(ring,extra='',id)=>svg(200,200,`<circle cx="100" cy="100" r="98" fill="${ring}"/><circle cx="100" cy="100" r="64" fill="#fff"/><path id="${id}" d="M27 100A73 73 0 0 1 173 100" fill="none"/><text font-size="27" fill="#fff" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle"><textPath href="#${id}" startOffset="50%">GENERELL</textPath></text>${tx(100,128,78,'50')}${extra}`);
+const bars=(w,h)=>{const L=Math.hypot(w,h),a=-Math.atan2(h,w)*180/Math.PI;return `<g transform="translate(${w/2} ${h/2}) rotate(${a})">${[-14,-7,0,7,14].map(d=>`<path d="M${-L/2+18+Math.abs(d)} ${d}H${L/2-18-Math.abs(d)}" stroke="${K}" stroke-width="4"/>`).join('')}</g>`};
+o['x-gen50']=gen('#e2001a','','g50a');
+o['x-gen50end']=gen('#85878a',`<g transform="translate(100 100) rotate(-45)">${[-14,-7,0,7,14].map(d=>`<path d="M-94 ${d}H94" stroke="${K}" stroke-width="4"/>`).join('')}</g>`,'g50b');
+// zones
+const zone=(inner,end)=>svg(200,280,`<rect x="3" y="3" width="194" height="274" rx="10" fill="#fff" stroke="#111" stroke-width="5"/>${tx(100,62,48,'ZONE')}${inner}${end?bars(200,280):''}`);
+const grey={[Rd]:'#85878a',[B]:'#55585c'};
+o['x-pedzone']=zone(pic('2.61',2,22,86,156,156));
+o['x-pedzone-end']=zone(pic('2.61',2,22,86,156,156,grey),1);
+o['x-zone30-end']=zone(`<circle cx="100" cy="166" r="66" fill="#fff" stroke="#85878a" stroke-width="24"/>${tx(100,193,76,'30')}`,1);
+const enc=end=>{const c=end?'#55585c':B;return svg(300,210,`<rect x="3" y="3" width="294" height="204" rx="10" fill="#fff" stroke="#111" stroke-width="5"/>${tx(150,50,46,'ZONE')}<rect x="50" y="64" width="200" height="128" fill="${c}"/>${walk(38,82,104,'#fff')}<path d="M182 100l34-28 34 28h-7v34h-54v-34z" fill="#fff"/><path d="M196 108h12v12h-12zM218 108h12v26h-12z" fill="${c}"/><path d="M122 112l9-20h34l9 20h7v24h-8v7h-11v-7h-28v7h-11v-7h-8v-24z" fill="#fff"/><path d="M130 110l6-12h24l6 12z" fill="${c}"/><circle cx="220" cy="166" r="29" fill="#fff" stroke="${end?'#85878a':'#e2001a'}" stroke-width="10"/>${tx(220,178,32,'20')}${end?bars(300,210):''}`)};
+o['x-encounter']=enc(0);o['x-encounter-end']=enc(1);
+o['x-shared']=svg(200,200,`<circle cx="100" cy="100" r="97" fill="${B}" stroke="#fff" stroke-width="5"/>${walk(42,-2,116,'#fff')}${bike(45,82,110,'#fff',B)}`);
+o['x-bikeend']=svg(200,200,`${nest('2.60',0,0,200)}<path d="M42 158L158 42" stroke="${Rd}" stroke-width="15"/>`);
+o['x-oneway-bikes']=svg(200,280,`<rect width="200" height="280" fill="${B}"/><path d="M100 14L128 72L110 67L107 178H93L90 67L72 72Z" fill="#fff"/><rect x="6" y="196" width="188" height="78" fill="#fff"/>${nest('1.26',12,200,76).replace(/height="76"/,'height="70"')}${bike(94,184,100,K,'#fff')}`);
+o['x-hospital']=svg(200,200,`<rect width="200" height="200" fill="${B}"/><path d="M48 36H76V86H124V36H152V164H124V112H76V164H48Z" fill="#fff"/>`);
+o['x-helicopter']=svg(200,176,`${pic('1.30',0,0,0,200,175.4,{'#231f20':'none'})}<g fill="${K}"><path d="M52 92H142V97H52Z"/><path d="M95 97h5v8h-5z"/><path d="M78 105h26q14 0 17 9l28 1v-9h7v18h-7l-28 3q-5 10-20 10H86q-17 0-17-13 0-13 9-19z"/><path d="M72 146h42v4H72zM82 136h4v11h-4zM102 136h4v11h-4z"/></g><path d="M78 111h12v12H74q0-8 4-12z" fill="#fff"/>`);
+// service signs, renumbered 1 July 2026: white field with the symbol
+// supplementary plates
+o['x-5.01']=plate(240,84,tx(120,60,52,'80 m'));
+o['x-5.02']=plate(240,168,`<path d="M52 150V92Q52 58 88 58H150" fill="none" stroke="${K}" stroke-width="22"/><path d="M146 24L206 58L146 92Z" fill="${K}"/>${tx(158,148,48,'50 m')}`);
+o['x-5.03']=plate(250,84,up(30,42,60)+up(220,42,60)+tx(125,59,46,'2,5 km'));
+o['x-5.04']=plate(84,230,`<path d="M42 16L64 62H51V168H64L42 214L20 168H33V62H20Z" fill="${K}"/>`);
+const tall=r=>plate(84,230,`<g transform="rotate(${r} 42 115)"><path d="M42 18L64 74L52 70L49 212H35L32 70L20 74Z" fill="${K}"/></g>`);
+o['x-5.05']=tall(0);o['x-5.06']=tall(180);
+o['x-5.07']=plate(230,84,`<path d="M212 42L156 64L160 52L18 49V35L160 32L156 20Z" fill="${K}"/>`);
+o['x-5.09']=plate(200,200,`<path d="M100 184V134Q100 100 134 100H184" fill="none" stroke="${K}" stroke-width="30"/><path d="M100 16V78M16 100H78" stroke="${K}" stroke-width="11"/>`);
+o['x-5.10']=plate(280,170,`${nest('2.49',16,14,64)}${tx(178,42,30,'08.00-11.30')}${tx(178,76,30,'14.15-17.30')}<rect x="20" y="96" width="56" height="56" fill="${B}"/>${tx(48,140,46,'P','#fff')}${tx(178,136,30,'20.00-06.00')}`);
+o['x-5.11']=plate(280,88,`<rect x="18" y="16" width="56" height="56" fill="${B}"/>${tx(46,60,46,'P','#fff')}${tx(178,56,30,'20.00-06.00')}`);
+o['x-5.12']=plate(240,84,`<circle cx="66" cy="42" r="22" fill="${Rd}" stroke="${K}" stroke-width="2"/><circle cx="174" cy="42" r="22" fill="${K}"/>`);
+o['x-5.13']=plate(200,200,`<g stroke="${K}" stroke-width="13">${[0,60,120].map(r=>`<g transform="rotate(${r} 100 100)"><path d="M100 18V182M76 34L100 58L124 34M76 166L100 142L124 166" fill="none"/></g>`).join('')}</g>`);
+const chair=c=>`<circle cx="86" cy="34" r="13" fill="${c}"/><path d="M87 54V104H130L150 150L168 142" fill="none" stroke="${c}" stroke-width="13" stroke-linejoin="round"/><path d="M88 76H124" stroke="${c}" stroke-width="10"/><path d="M76 88A42 42 0 1 0 128 142" fill="none" stroke="${c}" stroke-width="10"/>`;
+o['x-5.14']=plate(200,200,chair(K));
+o['x-5.15']=plate(250,84,`<path d="M14 24L44 42L14 60ZM236 24L206 42L236 60Z" fill="${K}"/>${tx(125,59,46,'3,20 m')}`);
+o['x-5.17']=plate(280,92,`<rect x="16" y="14" width="64" height="64" fill="${B}"/><rect x="25" y="20" width="46" height="52" fill="#fff"/>${pic('4.82',4,25,20,46,52,{},'20 25 55 60')}${tx(178,64,48,'48 km')}`);
+o['x-5.18']=svg(200,200,`<rect width="200" height="200" fill="${K}"/>${bike(20,-12,160,Y,K)}<path d="M24 148H130V130L178 156L130 182V164H24Z" fill="${Y}"/>`);
+o['x-5.42']=plate(260,130,`<path d="M84 88Q84 66 108 62L132 36H192Q206 38 218 60L236 66Q244 70 242 88H226A16 16 0 0 0 194 88H142A16 16 0 0 0 110 88Z" fill="none" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><circle cx="126" cy="92" r="11" fill="none" stroke="${K}" stroke-width="6"/><circle cx="210" cy="92" r="11" fill="none" stroke="${K}" stroke-width="6"/><path d="M130 60L146 44H164V60ZM172 44H190L202 60H172Z" fill="${K}"/><path d="M84 76H52" stroke="${K}" stroke-width="6"/><path d="M52 62H40Q26 64 26 76Q26 88 40 90H52Z" fill="${K}"/><path d="M26 68H12M26 84H12" stroke="${K}" stroke-width="5"/>`);
+// markings, seen from above
+const W='#fff',ya='#ffd21a';
+const road=(b,bg=G)=>svg(240,150,`<rect width="240" height="150" fill="${bg}"/>${b}`);
+const ln=(d,c=W,w=5,dash='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+const verge=`<path d="M0 0H240V30H0Z" fill="#17212b"/>`;
+o['x-6.01']=road(ln('M0 75H240'));
+o['x-6.02']=road(ln('M0 70H240M0 80H240',W,4));
+o['x-6.03']=road(ln('M0 75H240',W,5,'32 32'));
+o['x-6.04']=road(ln('M0 71H240',W,4)+ln('M0 81H240',W,4,'28 24'));
+o['x-6.05']=road(ln('M0 75H130')+ln('M138 75H240',W,5,'22 8'));
+const ar=(x,y,k)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#fff" stroke-width="6"><path d="M0 0H70"/><path d="M56-9L72 0L56 9"/>${k==1?'<path d="M34 0Q46 0 46-14"/><path d="M38-10L46-22L54-10"/>':k==2?'<path d="M34 0Q46 0 46 14"/><path d="M38 10L46 22L54 10"/>':''}</g>`;
+const turn=(x,y,s)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#fff" stroke-width="6"><path d="M0 0H40Q58 0 58 ${s*14}"/><path d="M49 ${s*10}L58 ${s*24}L67 ${s*10}"/></g>`;
+o['x-6.06']=road(ln('M0 50H240M0 100H240',W,4,'26 18')+turn(80,30,-1)+ar(80,75,0)+ar(80,120,2));
+o['x-6.07']=road(ln('M0 75H240',W,5,'34 12')+[20,95,170].map(x=>`<g transform="translate(${x} 56) rotate(35)" fill="none" stroke="#fff" stroke-width="6"><path d="M0 0H44"/><path d="M32-9L46 0L32 9"/></g>`).join(''));
+o['x-6.08']=road(ln('M0 60H240',ya,5,'34 12')+ln('M0 112H240',W,4)+[60,180].map(x=>`<g transform="translate(${x} 32) rotate(-90) scale(1 1.7)">${tx(0,10,24,'BUS',ya)}</g>`).join(''));
+const mbike=(x,y,w,r=-90)=>`<g transform="rotate(${r} ${x+w/2} ${y+w/2})">${bike(x,y,w,ya,G)}</g>`;
+o['x-6.09']=road(ln('M0 60H240',ya,5,'30 18')+ln('M0 8H240',W,4)+mbike(90,0,68)+ln('M0 128H240',W,4,'30 26'));
+const tee=b=>svg(200,200,`<rect width="200" height="200" fill="#17212b"/><path d="M0 0H200V84H150Q132 86 132 104V200H50V104Q50 86 32 84H0Z" fill="${G}"/>${ln('M0 42H200',W,3,'16 12')}${b}`);
+const stopT=`<g transform="translate(112 142) scale(1 1.9)">${tx(0,0,15,'STOP',W)}</g>`;
+o['x-6.10']=tee(ln('M92 92V200',W,4)+`<path d="M94 88H132V97H94Z" fill="#fff"/>`+stopT);
+o['x-6.13']=tee(ln('M92 98V200',W,4)+`<g fill="#fff">${[0,1,2].map(i=>`<path d="M${95+i*13} 99h10l-5-13z"/>`).join('')}</g>`);
+o['x-6.14']=tee(ln('M92 98V200',W,4)+`<g fill="#fff">${[0,1,2].map(i=>`<path d="M${95+i*13} 99h10l-5-13z"/>`).join('')}</g><path d="M103 124H122L112.500 172Z" fill="none" stroke="#fff" stroke-width="5"/>`);
+o['x-6.15']=road(`<path d="M0 116H240V150H0Z" fill="#7fb069"/>`+ln('M0 104H240',W,5)+ln('M0 44H240',W,4,'32 32'));
+o['x-6.16']=svg(200,200,`<rect width="200" height="200" fill="#17212b"/><path d="M60 0H140V60H200V140H140V200H60V140H0V60H60Z" fill="${G}"/>${ln('M100 200V146',W,4)+ln('M146 100H200',W,4)+ln('M100 146Q104 104 146 100',W,4,'9 7')+ln('M60 62H140M62 60V140',W,4,'8 6')}`);
+o['x-6.17']=road(`<g fill="${ya}">${[0,1,2,3,4].map(i=>`<path d="M76 ${10+i*28}h88v16h-88z"/>`).join('')}</g>`);
+o['x-6.18']=road(`<g fill="${ya}">${[0,1,2,3,4].map(i=>`<path d="M130 ${10+i*28}h70v16h-70z"/>`).join('')}</g>`+ln('M20 128H124',ya,6));
+o['x-6.19']=road(ln('M0 40H240',ya,5)+ln('M0 84H240',ya,5)+[-20,20,60,100,140,180,220].map(x=>ln(`M${x} 84L${x+34} 40`,ya,4)).join('')+`<path d="M0 0H240V37H0Z" fill="#17212b"/>`);
+o['x-6.20']=road(`<defs><clipPath id="c620"><path d="M10 75L110 40H190L230 75L190 110H110Z"/></clipPath></defs><path d="M10 75L110 40H190L230 75L190 110H110Z" fill="none" stroke="#fff" stroke-width="5"/><g clip-path="url(#c620)">${[0,1,2,3,4,5,6,7,8].map(i=>ln(`M${i*30-20} 112L${i*30+36} 38`,W,7)).join('')}</g>`);
+o['x-6.21']=road(verge+ln('M20 36V74L48 40L76 88L104 40L132 88L160 40L188 88L216 40V74',ya,5));
+const X=x=>`M${x-9} 53L${x+9} 71M${x+9} 53L${x-9} 71`;
+o['x-6.22']=road(verge+ln('M0 62H28M62 62H108M142 62H188M222 62H240',ya,5)+ln([45,125,205].map(X).join(''),ya,5));
+o['x-6.23']=road(verge+`<g><rect x="50" y="36" width="140" height="60" fill="none" stroke="${ya}" stroke-width="5"/>${ln('M50 36L190 96M190 36L50 96',ya,4)}<rect x="88" y="48" width="64" height="36" fill="${G}"/>${tx(120,77,29,'TAXI',ya)}</g>`);
+o['x-6.25']=road(verge+ln('M30 48H210M30 40V56M210 40V56',ya,6));
+o['x-6.26']=road(ln('M0 46H240',W,4)+ln('M0 108H132',ya,5,'22 10')+ln('M134 46V108',W,7)+ln('M208 46V142',ya,7)+ln('M0 142H240',W,3)+mbike(142,62,60,90));
+fs.writeFileSync(file,JSON.stringify(o));
