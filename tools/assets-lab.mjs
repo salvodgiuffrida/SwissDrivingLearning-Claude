@@ -1,0 +1,2 @@
+export * as THREE from 'three';export {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js';export {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';export {HDRLoader} from 'three/examples/jsm/loaders/HDRLoader.js';export {SimplifyModifier} from 'three/examples/jsm/modifiers/SimplifyModifier.js';export {Tree,TreePreset} from '@dgreenheck/ez-tree';
+export {MeshoptSimplifier} from 'meshoptimizer';
