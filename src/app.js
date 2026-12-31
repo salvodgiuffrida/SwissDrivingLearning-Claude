@@ -3,7 +3,7 @@ const KEY='ch-theory-v1';
 let canSave=true;
 const store=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})();
 try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch{canSave=false}
-const S={lang:0,read:{},ans:{},exams:[],session:null,...store};
+const S={lang:0,read:{},ans:{},exams:[],session:null,sim:{},tour:null,opt:{assist:true,sound:true},...store};
 if(store.lang===undefined){const n=(navigator.languages||[navigator.language||'']).map(l=>LANGS.indexOf(String(l).slice(0,2))).find(i=>i>=0);S.lang=n??0}
 // a session from an older version may hold signs or questions that no longer exist
 const gone=x=>!(x.id.startsWith('sg:')?[x.id.slice(3),...x.s]:[]).every(c=>SIGNS.some(r=>r[0]==c))||!x.id.startsWith('sg:')&&!QUESTIONS.some(q=>q.id==x.id);
@@ -68,6 +68,7 @@ const pages={
    <a class="blue up" href="#lesson-${nx.id}">${ARROW}<span><b>${L(nx.t)}</b><small>${T(any?(S.read[nx.id]?'again':'cont'):'start')}</small></span></a>
    <a class="white left" href="#practice">${ARROW}<span><b>${T('practice')}</b><small>${T('nq',{n:QUESTIONS.length+SIGNS.length})}</small></span></a>
    <a class="white right" href="#signs"><span><b>${T('signs')}</b><small>${T('ns',{n:SIGNS.length})}</small></span>${ARROW}</a>
+   <a class="yellow left" href="#drive">${ARROW}<span><b>${T('driveT')}</b><small>${T('ns2',{n:SC.length})}</small></span></a>
    <a class="green slant" href="#exam">${ARROW}<span><b>${T('exam')}</b><small>${T('examSub')}</small></span></a></div></section>
   <section class="wrap"><h2>${T('progress')}</h2>${rows.some(r=>r.s[2])?'':`<p>${T('prog0')}</p>`}
   <div class="topics">${rows.map(({l,s})=>`<button data-topic="${l.id}">${signImg(l.icon)}<span><b>${L(l.t)}</b>${bar(s[0],s[1])}<small>${T('known',{a:s[0],b:s[1]})}</small></span></button>`).join('')}</div>
@@ -76,7 +77,7 @@ const pages={
  lesson(id){const i=LESSONS.findIndex(l=>l.id==id),l=LESSONS[i];if(!l)return pages.lessons();
   const nx=LESSONS[i+1];
   return `<article class="wrap lesson"><header>${signImg(l.icon)}<h1>${L(l.t)}</h1></header>
-  ${l.s.map(s=>`<section><div><h2>${L(s.h)}</h2><ul>${s.p.map(p=>`<li>${L(p)}</li>`).join('')}</ul></div>${s.fig||s.signs?`<aside>${fig(s.fig)}${s.signs?`<div class="mini">${s.signs.map(c=>`<button data-sign="${c}">${signImg(c)}<small>${L(signBy[c].n)}</small></button>`).join('')}</div>`:''}</aside>`:''}</section>`).join('')}
+  ${l.s.map((s,k)=>`<section><div><h2>${L(s.h)}</h2><ul>${s.p.map(p=>`<li>${L(p)}</li>`).join('')}</ul></div>${s.fig||s.signs?`<aside>${fig(s.fig)}${s.signs?`<div class="mini">${s.signs.map(c=>`<button data-sign="${c}">${signImg(c)}<small>${L(signBy[c].n)}</small></button>`).join('')}</div>`:''}</aside>`:''}${lessonVideos(l.id,k)}</section>`).join('')}
   <p class="note">${T('legal')}: ${esc(S.lang==2?l.src.replace(/VRV/g,'ONC').replace(/SSV/g,'OSStr').replace(/SVG/g,'LCStr'):l.src)}</p>
   <div class="acts"><button class="btn" data-topic="${l.id}">${T('testMe')}</button><button class="btn alt" data-read="${l.id}" data-next="${nx?'lesson-'+nx.id:'lessons'}">${nx?T('markNext'):T('done')}</button></div></article>`},
  signs(){return `<section class="wrap"><h1>${T('signs')}</h1><div class="tools"><input id="q" type="search" placeholder="${T('search')}" aria-label="${T('search')}" value="${esc(signQ)}"><div class="chips">${['all','w','p','m','r','i','s','k'].map(g=>`<button data-g="${g}" aria-pressed="${g==signG}">${T(g)}</button>`).join('')}</div></div><div id="grid" class="grid">${signGrid()}</div></section>`},
@@ -98,6 +99,7 @@ const pages={
   ${shown?`<div class="fb ${e?'no':'ok'}" role="status"><b>${T(e?'wrong':'right')}</b><p>${v.e}</p></div>`:''}
   <div class="acts">${ex&&s.i?`<button class="btn alt" data-act="prev">${T('prev')}</button>`:''}${ex||shown?`<button class="btn" data-act="${lastQ?(ex?'stop':'finish'):'next'}">${T(lastQ?(ex?'handin':'fin'):'next')}</button>`:`<button class="btn" data-act="check" ${it.c.length?'':'disabled'}>${T('check')}</button>`}</div></div></div></section>`},
 };
+/*DRIVE*/
 function result(s){const items=s.kind=='exam'?s.items:s.items.filter(x=>x.done),bad=items.filter(errorsOf),n=items.reduce((a,x)=>a+errorsOf(x),0),ex=s.kind=='exam',ok=ex?n<=17:null;
  return `<section class="wrap narrow"><div class="res ${ex?(ok?'ok':'no'):''}"><h1>${ex?T(ok?'passed':'failed'):T('score',{a:items.length-bad.length,b:items.length})}</h1>${ex?`<p>${s.late?T('timeup')+' ':''}${T('errs',{n,m:17})} ${T('score',{a:items.length-bad.length,b:items.length})}.</p>`:''}</div>
  <div class="acts"><button class="btn" data-${ex?'start="exam"':'again="'+s.again+'"'}>${T(ex?'examAgain':'again2')}</button><button class="btn alt" data-go="${ex?'exam':'practice'}">${T(ex?'exam':'practice')}</button></div>
@@ -108,7 +110,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function signGrid(){const q=norm(signQ.trim());
  const r=SIGNS.filter(x=>(signG=='all'||x[2]==signG)&&(!q||x[0].startsWith(q)||x[3].some(n=>norm(n).includes(q))||norm(x[4][S.lang]).includes(q)));
  return r.length?r.map(x=>`<button data-sign="${x[0]}">${signImg(x[0])}<b>${L(x[3])}</b></button>`).join(''):`<p>${T('none')}</p>`}
-function openSign(c){const s=signBy[c],d=$('#dlg');d.innerHTML=`${signImg(c)}<h2>${L(s.n)}</h2><p>${L(s.d)}</p><small>${esc(c)} ${T(s.g)}${s.art.startsWith('x-')?'. '+T('simpl'):''}</small><button class="btn" data-close>${T('close')}</button>`;d.showModal()}
+function openSign(c){const s=signBy[c],d=$('#dlg');d.innerHTML=`${signImg(c)}<h2>${L(s.n)}</h2><p>${L(s.d)}</p><small>${esc(c)} ${T(s.g)}${s.art.startsWith('x-')?'. '+T('simpl'):''}</small>${SC.filter(x=>x.signs.includes(c)).slice(0,2).map(x=>`<button class="btn alt" data-go="sim-${x.id}">${T('driveIt')}: ${L(SCENARIOS[x.id].t)}</button>`).join('')}<button class="btn" data-close>${T('close')}</button>`;d.showModal()}
 const clock=()=>{const t=Math.max(0,Math.ceil((S.session.end-Date.now())/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function finish(late=false){const s=S.session;asking=false;
  if(s.kind=='exam'){const n=s.items.reduce((a,x)=>a+errorsOf(x),0);s.items.forEach(record);S.exams.push({t:Date.now(),n})}
@@ -116,21 +118,22 @@ function finish(late=false){const s=S.session;asking=false;
 setInterval(()=>{const s=S.session;if(s?.kind!='exam'||s.over)return;if(Date.now()>=s.end)return finish(true);const c=$('#clock');if(c)c.textContent=clock()},500);
 
 function render(focus){
- const h=location.hash.slice(1)||'home',[p,id]=h.startsWith('lesson-')?['lesson',h.slice(7)]:[h];
- const page=pages[p]?p:'home';
+ const h=location.hash.slice(1)||'home',[p,id]=h.startsWith('lesson-')?['lesson',h.slice(7)]:h.startsWith('sim-')?['sim',h.slice(4)]:[h];
+ const page=pages[p]?p:'home';if(page!='sim')Drive.close();document.body.classList.toggle('insim',page=='sim');
  document.documentElement.lang=LANGS[S.lang];document.title=UI.app[S.lang];
- $('#main').innerHTML=pages[page](id);
- $('#nav').innerHTML=['home','lessons','signs','practice','exam'].map(k=>`<a href="#${k}" ${k==page||(k=='lessons'&&page=='lesson')||(page=='quiz'&&k==(S.session?.kind||'practice'))?'aria-current="page"':''}>${ICONS[k]}<span>${T(k=='exam'?'examS':k)}</span></a>`).join('');
+ $('#main').innerHTML=pages[page](id);if(page=='sim')Drive.open(id);
+ $('#nav').innerHTML=['home','lessons','drive','signs','practice','exam'].map(k=>`<a href="#${k}" ${k==page||(k=='lessons'&&page=='lesson')||(page=='quiz'&&k==(S.session?.kind||'practice'))?'aria-current="page"':''}>${ICONS[k]}<span>${T(k=='exam'?'examS':k)}</span></a>`).join('');
  $('#langs').setAttribute('aria-label',UI.lang[S.lang]);
  $('#langs').innerHTML=LANGS.map((l,i)=>`<button data-lang="${i}" aria-pressed="${i==S.lang}" lang="${l}">${l.toUpperCase()}</button>`).join('');
  if(focus)$('.quiz h1')?.focus({preventScroll:true});
 }
-addEventListener('hashchange',()=>{asking=false;$('#dlg').close();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{asking=false;closeDlg();render();scrollTo(0,0)});
 addEventListener('input',e=>{if(e.target.id=='q'){signQ=e.target.value;$('#grid').innerHTML=signGrid()}});
 addEventListener('click',e=>{
- if(e.target.id=='dlg')return e.target.close();
+ if(e.target.id=='dlg')return closeDlg();
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=S.session;
- if('close' in d)$('#dlg').close();
+ if('close' in d)closeDlg();
+ else if(d.video)openVideo(d.video);
  else if(d.lang){S.lang=+d.lang;save();render()}
  else if(d.sign)openSign(d.sign);
  else if(d.topic)startTopic(d.topic);
