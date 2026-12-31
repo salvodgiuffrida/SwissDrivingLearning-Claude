@@ -33,7 +33,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--link
 .bar{display:block;height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;background:light-dark(#00703c,#3fae6f)}
 .note{font-size:14px;color:var(--mute);margin-top:28px}
 .list{list-style:none;margin:0;padding:0}.list span{flex:1}.list b{font-size:19px}.list em{font-style:normal;font-weight:700;font-size:14px;color:light-dark(#00703c,#6fd39a)}
-.lesson header{display:flex;align-items:center;gap:20px;padding-bottom:22px;border-bottom:3px solid var(--ink)}.lesson header img{width:84px;height:78px;object-fit:contain;flex:none}.lesson header h1{font-size:clamp(29px,6vw,46px)}
+.lesson header{display:flex;align-items:center;gap:20px;padding-bottom:22px;border-bottom:3px solid var(--ink)}.lesson header img{width:84px;height:78px;object-fit:contain;flex:none}.lesson header h1{font-size:clamp(22px,6.4vw,46px);min-width:0;hyphens:auto;overflow-wrap:break-word}
 .lesson section{display:grid;gap:0 44px}.lesson ul{margin:0;padding:0;list-style:none}.lesson li{max-width:64ch;margin-bottom:12px;padding-left:18px;position:relative}.lesson li:before{content:"";position:absolute;left:0;top:.62em;width:8px;height:3px;background:var(--link)}
 .lesson aside{padding-top:8px}
 @media(min-width:820px){.lesson section{grid-template-columns:minmax(0,1fr) 340px}.lesson aside{padding-top:36px}}

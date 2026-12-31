@@ -6,6 +6,8 @@ const [SIGNS,LESSONS,QUESTIONS,UI]=await Promise.all(['signs','lessons','questio
 const all=JSON.parse(rd('assets/signs.json')),ART={};
 for(const r of SIGNS){if(!all[r[1]])throw Error('no artwork '+r[1]);ART[r[1]]=all[r[1]]}
 const codes=new Set(SIGNS.map(r=>r[0]));
+for(const [n,l] of [['sign',SIGNS.map(r=>r[0])],['question',QUESTIONS.map(q=>q.id)],['lesson',LESSONS.map(l=>l.id)]]){const d=l.filter((x,i)=>l.indexOf(x)!=i);if(d.length)throw Error(`${n} used twice: ${d}`)}
+for(const q of QUESTIONS)if(!LESSONS.find(l=>l.id==q.c)||q.a.length!=3||!q.a.some(a=>a[3]))throw Error('question '+q.id);
 for(const c of [...LESSONS.flatMap(l=>[l.icon,...l.s.flatMap(s=>s.signs||[])]),...QUESTIONS.flatMap(q=>q.fig?.startsWith('sign:')?[q.fig.slice(5)]:[])])if(!codes.has(c))throw Error('unknown sign '+c);
 // simulator: three.js and src/sim, kept as text until the simulator is opened
 const {SCENARIOS,REASONS}=await import('./content/scenarios.js');

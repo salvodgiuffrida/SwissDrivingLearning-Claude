@@ -114,7 +114,7 @@ function figure(n){const r=rig(n),bones=r.R.map(([p,q])=>{const b=new THREE.Bone
 function pose(f,rel){const {bones,r}=f,A=[];for(let i=0;i<bones.length;i++){const p=r.par[i],P=p<0?null:A[p],t=rel[i]||(P?P:new THREE.Quaternion());A.push(t);const w=t.clone().multiply(r.W[i][1]);bones[i].quaternion.copy(P?P.clone().multiply(r.W[p][1]).invert().multiply(w):w)}}
 const toward=(f,a,b,d)=>new THREE.Quaternion().setFromUnitVectors(f.r.W[b][0].clone().sub(f.r.W[a][0]).normalize(),d.clone().normalize());
 function standPose(f){const B=BN;return {[B.la]:toward(f,B.la,B.lf,V3(-.16,-1,.02)),[B.lf]:toward(f,B.lf,B.lh,V3(-.08,-1,-.12)),[B.ra]:toward(f,B.ra,B.rf,V3(.16,-1,.02)),[B.rf]:toward(f,B.rf,B.rh,V3(.08,-1,-.12))}}
-const FACES={ped:['woman','man','lady','clerk'],child:['boy','girl'],officer:['police'],blind:['old']};
+const FACES={ped:['woman','man','lady','clerk'],child:['boy','girl'],officer:['police'],worker:['man'],blind:['old']};
 function person(kind='ped',c=0x2f6db3){const l=FACES[kind]||FACES.ped,n=l[(c>>3)%l.length],f=figure(n),g=new THREE.Group();g.add(f.m,contact(.75,.75));const D=()=>new THREE.Object3D(),u=g.userData={f,arms:[D(),D()],legs:[D(),D()],fem:/woman|lady|girl/.test(n)?'f':'m'};
  pose(f,standPose(f));u.stand=f.bones.map(b=>b.quaternion.clone());u.root=f.bones[0].position.clone();u.pel=f.bones[1].position.clone();
  if(kind=='blind'){const s=new THREE.Mesh(GEO.stick||=new THREE.CylinderGeometry(.012,.01,1.32,8),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4}));s.position.set(.16,.52,-.62);s.rotation.x=.93;s.castShadow=true;g.add(s);u.stick=s;const e=new THREE.Mesh(GEO.shade||=new THREE.BoxGeometry(.15,.04,.03),new THREE.MeshStandardMaterial({color:0x080808,roughness:.2}));e.position.set(0,1.68,-.12);u.shade=e}

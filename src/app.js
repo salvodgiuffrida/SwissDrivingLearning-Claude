@@ -22,7 +22,7 @@ const urls={};
 const signUrl=c=>urls[c]??='data:image/svg+xml,'+encodeURIComponent(ART[signBy[c].art]);
 const signImg=(c,alt='')=>`<img src="${signUrl(c)}" alt="${alt}">`;
 const twins=[['2.32','2.37'],['2.33','2.38'],['3.20','3.21'],['1.22','4.11'],['4.31','4.32'],['2.53','2.58'],['2.53','2.53.1'],['2.30','2.30.1'],['2.58','2.53.1'],['4.08','4.08.1'],['4.17','4.22'],['3.22','3.24'],['5.10','5.11'],['5.01','5.03'],['6.01','6.02'],['6.01','6.15'],['6.03','6.16'],['6.13','6.14'],['6.18','6.25'],['4.34','4.53']];
-const kind=c=>({s:'Plate',k:'Mark'})[signBy[c].g]||'Sign';
+const kind=c=>/^(7\.|SSV 82)/.test(c)?'Dev':({s:'Plate',k:'Mark'})[signBy[c].g]||'Sign';
 const isTwin=(a,b)=>twins.some(t=>t.includes(a)&&t.includes(b));
 
 // Questions. A session stores only ids, so it survives a reload and a change of language.
