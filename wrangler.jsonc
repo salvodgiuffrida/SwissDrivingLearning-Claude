@@ -1,0 +1,9 @@
+// Cloudflare Worker: serves docs/ and the sync service. Cloudflare deploys it on every push to main.
+{
+  "name": "swissdrivinglearning-claude",
+  "main": "worker/sync.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./docs" },
+  "durable_objects": { "bindings": [{ "name": "SYNC", "class_name": "SyncStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SyncStore"] }]
+}

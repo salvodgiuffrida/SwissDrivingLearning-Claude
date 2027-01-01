@@ -13,6 +13,8 @@ Offline study app for Swiss driving rules and signs, in English, German and Ital
 
 Progress is stored in the browser under question and situation ids. Do not rename existing ids.
 
+Sync between devices (website only): `src/sync.js` in the app, `worker/sync.js` on Cloudflare, set up by `wrangler.jsonc`. Each sync code has its own small SQLite database (a Cloudflare Durable Object, free plan), created on first use. Nothing needs to be set up by hand. The app sends its progress to `/api/sync` and gets the merged result back; the newest result wins for each question, situation and lesson, mock exams are added together. New kinds of progress need a key in `syRows`/`syApply` and in `valid` of the worker. Do not delete the `v1` migration or rename `SyncStore`: that would lose the stored progress. Try it locally with `npx wrangler dev` and test it with `node tools/test-sync.mjs` (needs Playwright; starts its own local server).
+
 The website saves the videos for offline use in the background after the first visit. The single file contains them.
 
 On phones and weaker computers the simulator uses smaller textures and fewer details.

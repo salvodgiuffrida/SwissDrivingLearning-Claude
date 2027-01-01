@@ -24,7 +24,7 @@ const SCENE=rd('src/scene.svg'),ICONS=JSON.parse(rd('src/icons.json'));
 const data=js('SIGNS',SIGNS)+js('LESSONS',LESSONS)+js('QUESTIONS',QUESTIONS)+js('UI',UI)+js('ART',ART)+js('SCENE',SCENE)+js('ICONS',ICONS)+js('SC',SC)+js('SCENARIOS',SCENARIOS)+js('REASONS',REASONS)+js('SIMBIN',SIMBIN)+js('VIDEOS',VIDEOS)+js('THUMBS',THUMBS);
 const font=[400,700].map(w=>`@font-face{font-family:Istok;font-weight:${w};src:url(data:font/woff2;base64,${b64(`assets/istok-${w}.woff2`)}) format("woff2")}`).join('\n');
 const put=(s,k,v)=>s.replace(k,()=>v);
-let html=put(put(put(put(rd('src/template.html'),'/*FONT*/',font),'/*CSS*/',rd('src/style.css')),'/*DATA*/',data),'/*APP*/','const figure=(()=>{'+rd('src/figures.js').replace('export function','function')+'return figure})();\n'+put(rd('src/app.js'),'/*DRIVE*/',rd('src/drive.js')));
+let html=put(put(put(put(rd('src/template.html'),'/*FONT*/',font),'/*CSS*/',rd('src/style.css')),'/*DATA*/',data),'/*APP*/','const figure=(()=>{'+rd('src/figures.js').replace('export function','function')+'return figure})();\n'+put(put(rd('src/app.js'),'/*DRIVE*/',rd('src/drive.js')),'/*SYNC*/',rd('assets/qrcode.min.js')+'\n'+rd('src/sync.js')));
 html=put(html,'/*SIM*/',simJs.replace(/<\/script/g,'<\\/script').replace(/<!--/g,'<\\!--'));
 const out=path.join(R,'dist'),web_=path.join(R,'docs');for(const d of [out,web_])fs.mkdirSync(d,{recursive:true});
 fs.writeFileSync(out+'/swiss-driving-theory.html',put(html,'<!--VIDEOS-->',`<script type="text/plain" id="simbin">${SB.toString('base64')}</script>\n`+Object.keys(VIDEOS).map(i=>`<script type="text/plain" id="v-${i}">${b64(`assets/videos/${i}.mp4`)}</script>`).join('\n')));

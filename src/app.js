@@ -3,7 +3,7 @@ const KEY='ch-theory-v1';
 let canSave=true;
 const store=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})();
 try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch{canSave=false}
-const S={lang:0,read:{},ans:{},exams:[],session:null,sim:{},tour:null,opt:{assist:true,sound:true},...store};
+const S={lang:0,read:{},ans:{},exams:[],session:null,sim:{},tour:null,opt:{assist:true,sound:true},t:{},sync:null,...store};
 if(store.lang===undefined){const n=(navigator.languages||[navigator.language||'']).map(l=>LANGS.indexOf(String(l).slice(0,2))).find(i=>i>=0);S.lang=n??0}
 // a session from an older version may hold signs or questions that no longer exist
 const gone=x=>!(x.id.startsWith('sg:')?[x.id.slice(3),...x.s]:[]).every(c=>SIGNS.some(r=>r[0]==c))||!x.id.startsWith('sg:')&&!QUESTIONS.some(q=>q.id==x.id);
@@ -40,7 +40,7 @@ function view(it){ // what to draw for an item
 const errorsOf=it=>{const v=view(it);
  if(v.sign)return it.c.length&&v.a[it.c[0]].ok?0:it.c.length?2:1;
  return v.a.filter((a,i)=>a.ok!=it.c.includes(i)).length};
-const record=it=>{const e=errorsOf(it);S.ans[it.id]=e?0:1;return e};
+const record=it=>{const e=errorsOf(it);S.ans[it.id]=e?0:1;stamp('a:'+it.id);return e};
 const mistakes=()=>Object.keys(S.ans).filter(id=>S.ans[id]===0&&(id.startsWith('sg:')?signBy[id.slice(3)]:qBy[id]));
 const allSign=()=>SIGNS.map(r=>'sg:'+r[0]);
 
@@ -72,7 +72,7 @@ const pages={
    <a class="green slant" href="#exam">${ARROW}<span><b>${T('exam')}</b><small>${T('examSub')}</small></span></a></div></section>
   <section class="wrap"><h2>${T('progress')}</h2>${rows.some(r=>r.s[2])?'':`<p>${T('prog0')}</p>`}
   <div class="topics">${rows.map(({l,s})=>`<button data-topic="${l.id}">${signImg(l.icon)}<span><b>${L(l.t)}</b>${bar(s[0],s[1])}<small>${T('known',{a:s[0],b:s[1]})}</small></span></button>`).join('')}</div>
-  <p class="note">${T('about')}</p>${canSave?'':`<p class="note">${T('nosave')}</p>`}</section>`},
+  ${syHome()}<p class="note">${T('about')}</p>${canSave?'':`<p class="note">${T('nosave')}</p>`}</section>`},
  lessons(){return `<section class="wrap"><h1>${T('lessons')}</h1><ol class="list">${LESSONS.map(l=>`<li><a href="#lesson-${l.id}">${signImg(l.icon)}<span><b>${L(l.t)}</b><small>${l.s.map(s=>L(s.h)).join(', ')}</small></span>${S.read[l.id]?`<em>${T('done')}</em>`:''}</a></li>`).join('')}</ol></section>`},
  lesson(id){const i=LESSONS.findIndex(l=>l.id==id),l=LESSONS[i];if(!l)return pages.lessons();
   const nx=LESSONS[i+1];
@@ -100,6 +100,7 @@ const pages={
   <div class="acts">${ex&&s.i?`<button class="btn alt" data-act="prev">${T('prev')}</button>`:''}${ex||shown?`<button class="btn" data-act="${lastQ?(ex?'stop':'finish'):'next'}">${T(lastQ?(ex?'handin':'fin'):'next')}</button>`:`<button class="btn" data-act="check" ${it.c.length?'':'disabled'}>${T('check')}</button>`}</div></div></div></section>`},
 };
 /*DRIVE*/
+/*SYNC*/
 function result(s){const items=s.kind=='exam'?s.items:s.items.filter(x=>x.done),bad=items.filter(errorsOf),n=items.reduce((a,x)=>a+errorsOf(x),0),ex=s.kind=='exam',ok=ex?n<=17:null;
  return `<section class="wrap narrow"><div class="res ${ex?(ok?'ok':'no'):''}"><h1>${ex?T(ok?'passed':'failed'):T('score',{a:items.length-bad.length,b:items.length})}</h1>${ex?`<p>${s.late?T('timeup')+' ':''}${T('errs',{n,m:17})} ${T('score',{a:items.length-bad.length,b:items.length})}.</p>`:''}</div>
  <div class="acts"><button class="btn" data-${ex?'start="exam"':'again="'+s.again+'"'}>${T(ex?'examAgain':'again2')}</button><button class="btn alt" data-go="${ex?'exam':'practice'}">${T(ex?'exam':'practice')}</button></div>
@@ -113,12 +114,12 @@ function signGrid(){const q=norm(signQ.trim());
 function openSign(c){const s=signBy[c],d=$('#dlg');d.innerHTML=`${signImg(c)}<h2>${L(s.n)}</h2><p>${L(s.d)}</p><small>${esc(c)} ${T(s.g)}${s.art.startsWith('x-')?'. '+T('simpl'):''}</small>${SC.filter(x=>x.signs.includes(c)).slice(0,2).map(x=>`<button class="btn alt" data-go="sim-${x.id}">${T('driveIt')}: ${L(SCENARIOS[x.id].t)}</button>`).join('')}<button class="btn" data-close>${T('close')}</button>`;d.showModal()}
 const clock=()=>{const t=Math.max(0,Math.ceil((S.session.end-Date.now())/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function finish(late=false){const s=S.session;asking=false;
- if(s.kind=='exam'){const n=s.items.reduce((a,x)=>a+errorsOf(x),0);s.items.forEach(record);S.exams.push({t:Date.now(),n})}
+ if(s.kind=='exam'){const n=s.items.reduce((a,x)=>a+errorsOf(x),0);s.items.forEach(record);S.exams.push({t:Date.now(),n});if(S.sync)S.sync.dirty=1}
  s.over=true;s.late=late;save();go('quiz');scrollTo(0,0)}
 setInterval(()=>{const s=S.session;if(s?.kind!='exam'||s.over)return;if(Date.now()>=s.end)return finish(true);const c=$('#clock');if(c)c.textContent=clock()},500);
 
 function render(focus){
- const h=location.hash.slice(1)||'home',[p,id]=h.startsWith('lesson-')?['lesson',h.slice(7)]:h.startsWith('sim-')?['sim',h.slice(4)]:[h];
+ const h=location.hash.slice(1)||'home',[p,id]=h.startsWith('lesson-')?['lesson',h.slice(7)]:h.startsWith('sync-')?['sync',h.slice(5)]:h.startsWith('sim-')?['sim',h.slice(4)]:[h];
  const page=pages[p]?p:'home';if(page!='sim')Drive.close();document.body.classList.toggle('insim',page=='sim');
  document.documentElement.lang=LANGS[S.lang];document.title=UI.app[S.lang];
  $('#main').innerHTML=pages[page](id);if(page=='sim')Drive.open(id);
@@ -133,6 +134,7 @@ addEventListener('click',e=>{
  if(e.target.id=='dlg')return closeDlg();
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=S.session;
  if('close' in d)closeDlg();
+ else if(d.sync)syActs[d.sync]();
  else if(d.video)openVideo(d.video);
  else if(d.lang){S.lang=+d.lang;save();render()}
  else if(d.sign)openSign(d.sign);
@@ -140,7 +142,7 @@ addEventListener('click',e=>{
  else if(d.start)starters[d.start]();
  else if(d.again)d.again.startsWith('t-')?startTopic(d.again.slice(2)):(d.again=='mistakes'&&!mistakes().length?go('practice'):starters[d.again]());
  else if(d.go)go(d.go);
- else if(d.read){S.read[d.read]=1;save();go(d.next)}
+ else if(d.read){S.read[d.read]=1;stamp('r:'+d.read);save();go(d.next)}
  else if(d.g){signG=d.g;render()}
  else if(d.a){const it=s.items[s.i],i=+d.a;it.c=it.s?[i]:it.c.includes(i)?it.c.filter(x=>x!=i):[...it.c,i];save();render();$(`[data-a="${i}"]`)?.focus({preventScroll:true})}
  else if(d.act=='check'){const it=s.items[s.i];it.done=1;record(it);save();render();$('.fb')?.scrollIntoView({block:'nearest'});$('[data-act]:not(.txt)')?.focus({preventScroll:true})}

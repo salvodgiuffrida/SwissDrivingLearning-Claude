@@ -92,3 +92,5 @@ dialog.vid{max-width:min(860px,96vw);width:860px;padding:0 0 24px;text-align:lef
 #sim:not(.touch) .hb{position:fixed;left:16px;bottom:16px;top:auto}.pop .ins{visibility:hidden}@media(max-width:620px){.pan{padding-top:160px}.tr button{font-size:14px}}
 @media(min-width:621px) and (max-width:860px){.tl button,.tr button{width:clamp(58px,11vw,96px)}}
 @media(max-width:350px){.tm{gap:3px}.tm button{min-width:42px;padding:0 4px}.tm .lt{width:66px}}
+.syc{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}.syc>div:last-child{flex:1 1 260px}.qr{width:200px;flex:none}.qr svg{display:block;width:100%;border-radius:10px}.sync code{display:block;font:700 20px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin-bottom:14px;user-select:all}.sync .txt{margin:0;padding:0}.sync #syst{margin-top:18px;font-weight:700}
+#syform{margin-top:28px}#syform label{display:block;font-weight:700;margin-bottom:8px}#syform div{display:flex;flex-wrap:wrap;gap:10px}#syform input{flex:1 1 320px;height:50px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);padding:0 14px;text-transform:uppercase}

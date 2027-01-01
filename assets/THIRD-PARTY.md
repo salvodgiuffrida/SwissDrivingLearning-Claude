@@ -3,6 +3,7 @@
 - Sign artwork in `signs.json` (all codes that do not start with `x-`): npm package `@road-signs/ch` 0.1.2 by Karl Norling, declared licence MIT, https://github.com/karlnorling/road-signs. The drawings come from Wikimedia Commons, category "SVG road signs in Switzerland".
 - Font Istok Web: SIL Open Font License, see `istok-LICENSE.txt`.
 - `three.min.js`: three.js 0.188.0, MIT licence, see `three-LICENSE.txt`. Bundled with esbuild from the parts the simulator uses.
+- `qrcode.min.js`: qrcode-generator 2.0.4, Copyright (c) 2009 Kazuhiko Arase, MIT licence (text below). Bundled with esbuild.
 
 `sim.bin` (made by `tools/make-assets.mjs`) contains changed (reduced, repacked, partly recoloured) versions of:
 
@@ -12,7 +13,7 @@
 - People, roe deer and walking movements: Microsoft Rocketbox, Copyright (c) 2020 Microsoft, MIT licence.
 - Trees: made with @dgreenheck/ez-tree 1.1.0 and its bark and leaf pictures, Copyright (c) Daniel Greenheck, MIT licence.
 
-MIT licence, for the last two:
+MIT licence, for the last two and `qrcode.min.js`:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
