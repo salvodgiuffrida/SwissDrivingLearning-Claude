@@ -16,6 +16,8 @@ try{
  ok('creates, drops invalid rows',r.s==200&&Object.keys(r.j.rows).sort().join()=='a:SSV 72,a:b1,a:b2,e:1767225600000',JSON.stringify(r));
  r=await S({'a:b1':[0,t-5],'a:b2':[1,1]});ok('older result loses, equal time keeps the mistake',r.j.rows['a:b1'][0]===1&&r.j.rows['a:b2'][0]===0);
  r=await S({'a:b1':[0,t+5],'a:b2':[0,Date.now()+9e9]});ok('newer result wins, future times are capped',r.j.rows['a:b1'][0]===0&&r.j.rows['a:b2'][1]<=r.j.now);
+ const all={};for(const [f,m] of [['questions',q=>'a:'+q.id],['signs',s=>'a:sg:'+s[0]],['lessons',l=>'r:'+l.id]])for(const x of (await import(R+`/content/${f}.js`)).default)all[m(x)]=[1,t];for(const i in (await import(R+'/content/scenarios.js')).SCENARIOS)all['s:'+i]=[1,t];
+ r=await S(all);const lost=Object.keys(all).filter(k=>!r.j.rows?.[k]);ok(`all ${Object.keys(all).length} questions, signs, lessons and situations are accepted`,!lost.length,lost.slice(0,5).join());
  ok('bad requests are refused',(await call('api/sync','{')).s==400&&(await call('api/sync',{code:'abc'})).s==404&&(await call('api/sync','{}',{'content-type':'text/plain'})).s==415&&(await call('api/sync','"'+'x'.repeat(400000)+'"')).s==413);
  ok('other addresses give 404',(await fetch(U+'api/other')).status==404&&(await fetch(U+'nothing')).status==404);
  await call('api/sync/delete',{code:c});ok('deleted code stays deleted',(await S({'a:b1':[1,t]},true)).s==410);
@@ -32,7 +34,7 @@ try{
  await A.click('[data-sync=now]');ok('old progress of both devices is joined',await until(async()=>{const [x,y]=[await st(A),await st(B)];return [x,y].every(s=>s.ans.b1===1&&s.ans.b2===0&&s.ans.b4===1&&s.exams.length==2)}),JSON.stringify([await st(A),await st(B)]));
  ok('language stays separate',(await st(A)).lang===0&&(await st(B)).lang===1);
  // answer on A through the real screen, arrives on B
- await A.goto(U+'#practice');await A.click('[data-start=mix]');const id=await A.evaluate(()=>JSON.parse(localStorage.getItem('ch-theory-v1')).session.items[0].id);await A.click('[data-a="0"]');await A.click('[data-act=check]');const v=(await st(A)).ans[id];
+ await A.goto(U+'#practice');await A.click('[data-start=signs]');const id=await A.evaluate(()=>JSON.parse(localStorage.getItem('ch-theory-v1')).session.items[0].id);await A.click('[data-a="0"]');await A.click('[data-act=check]');const v=(await st(A)).ans[id];
  ok('an answer syncs by itself',await until(async()=>(await st(A)).sync.dirty===0));await B.goto(U+'#home');await B.reload();ok('and arrives on the other device',await until(async()=>(await st(B)).ans[id]===v));
  // offline on B, newer result later wins on A
  await B.context().setOffline(true);await B.evaluate(()=>{location.hash='#lesson-'+document.querySelector('[data-topic]').dataset.topic});await B.click('[data-read]');const rd=Object.keys((await st(B)).read).length;

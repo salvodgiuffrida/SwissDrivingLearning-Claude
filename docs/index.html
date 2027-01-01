@@ -5405,7 +5405,7 @@ async function syncNow(leaving=false){clearTimeout(syTimer);if(!SYNC||!S.sync)re
  const code=S.sync.code;syBusy=true;syStat();
  try{const x=await syRun(code,true,leaving===true);
   if(S.sync?.code==code){const n=x.n();S.sync.off=x.r.now-Date.now();S.sync.at=Date.now();S.sync.dirty=x.same()?0:1;syMsg='';save();if(n)syShow()}
- }catch(e){if(S.sync?.code==code){if(e.e=='gone'){S.sync=null;syMsg='syGone';save();syShow()}else syMsg='syWait'}}
+ }catch(e){if(S.sync?.code==code){if(e.e=='gone'){S.sync=null;syMsg='syGone';save();syShow()}else{syMsg='syWait';syTimer=setTimeout(syncNow,60000)}}}
  syBusy=false;syStat();if(syAgain){syAgain=false;syTimer=setTimeout(syncNow,500)}}
 async function syLink(code,create){if(syBusy)return;syBusy=true;syMsg='syWork';syStat();
  try{if(code.length!=20)throw {e:'unknown'};const x=await syRun(code,create);x.n();S.sync={code,off:x.r.now-Date.now(),at:Date.now(),dirty:0};syMsg='';save();syBusy=false;if(location.hash!='#sync')history.replaceState(null,'','#sync');render();scrollTo(0,0)}

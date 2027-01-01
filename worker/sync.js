@@ -5,7 +5,7 @@ const CODE=/^[0-9A-HJKMNP-TV-Z]{20}$/,MAX_BODY=300000,MAX_ROWS=6000;
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 // a: answer, s: simulator situation, r: lesson read, e: mock exam (key holds its time), tour: place in the long drive
 function valid(k,v){
- if(/^[as]:[\w. -]{1,60}$/.test(k))return v===0||v===1;
+ if(/^[as]:[\w.: -]{1,60}$/.test(k))return v===0||v===1;
  if(/^r:[\w. -]{1,60}$/.test(k))return v===1;
  if(/^e:\d{12,14}$/.test(k))return Number.isInteger(v)&&v>=0&&v<1000;
  return k=='tour'&&(v===null||typeof v=='object'&&Array.isArray(v.ids)&&Number.isInteger(v.i)&&!!v.res&&typeof v.res=='object'&&JSON.stringify(v).length<20000);
